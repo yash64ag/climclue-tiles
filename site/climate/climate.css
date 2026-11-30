@@ -207,3 +207,9 @@ footer .foot-note{margin:6px 0 8px}
 footer .foot-legal{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 footer .foot-legal a{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid #eadfcb;font-size:13px;text-decoration:none;color:#5d6a70}
 footer .foot-legal a:hover{border-color:#e8833a;color:#a8501a}
+
+/* Quick answers on ranking pages: question cards */
+.qa-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:8px 0 18px}
+.qa{background:#fff;border:1px solid #eadfcb;border-left:4px solid #e8833a;border-radius:12px;padding:12px 14px;box-sizing:border-box}
+.qa h3{font-size:16px;margin:0 0 6px;color:#142d3a}
+.qa p{margin:0;line-height:1.5}
