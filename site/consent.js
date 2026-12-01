@@ -34,6 +34,48 @@
     document.readyState === 'complete' ? start() : addEventListener('load', start);
   }
 
+  // ---- Usage events (1 Dec 2026): globe_open, game_play, game_complete, chat_question. Counts only: no question
+  // text, names or anything personal is ever sent. The app calls window.ccTrack; the static pages use the click
+  // handler below. Each event is also kept in window.__ccEvents so it can be checked without Google (tests, DebugView).
+  function pageType(p) {
+    p = p || location.pathname;
+    var lang = /^\/es\//.test(p) ? 'es' : 'en', q = p.replace(/^\/es\/clima\//, '/climate/').replace(/^\/es\/?$/, '/climate/');
+    var t = q === '/' ? 'globe'
+      : /^\/climate\/?$/.test(q) ? 'country-index'
+      : /^\/climate\/[^/]+\/?$/.test(q) ? 'country'
+      : /^\/climate\/[^/]+\/[^/]+\/sea\/?$/.test(q) ? 'sea'
+      : /^\/climate\/[^/]+\/[^/]+\/?$/.test(q) ? 'town'
+      : /^\/climate\/[^/]+\/[^/]+\/[^/]+\/?$/.test(q) ? 'month'
+      : /^\/rankings\//.test(q) ? 'ranking' : /^\/climates\//.test(q) ? 'theme' : /^\/compare\//.test(q) ? 'compare'
+      : /^\/where-to-go\//.test(q) ? 'where-to-go' : /^\/climate-type\//.test(q) ? 'climate-type' : /^\/games\//.test(q) ? 'game'
+      : /^\/climate-map\//.test(q) ? 'map' : /^\/(climate-)?matchmaker\//.test(q) ? 'matchmaker' : /^\/extremes\//.test(q) ? 'extremes' : 'other';
+    return { page_type: t, site_language: lang };
+  }
+  window.ccPageType = pageType;
+  window.ccTrack = function (name, params) {
+    var p = {}; params = params || {};
+    for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) p[k] = params[k];
+    if (!p.page_type) { var pt = pageType(); p.page_type = pt.page_type; p.site_language = pt.site_language; }
+    try { (window.__ccEvents = window.__ccEvents || []).push([name, p]); } catch (e) {}
+    gtag('event', name, p);
+  };
+  // globe_open, at most once per page view.
+  var globeOpened = false;
+  window.ccGlobeOpen = function (source) { if (globeOpened) return; globeOpened = true; window.ccTrack('globe_open', { source: source }); };
+  // Static pages: "Open … on the globe" buttons and the explore panel at the foot of every page. They lead to the
+  // interactive globe ("/" or "/#…"), so the event goes with the beacon transport (sent even as the page changes).
+  if (location.pathname !== '/') addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (!(h === '/' || h.indexOf('/#') === 0)) return;
+    if (!(a.classList.contains('cta') || a.closest('.explore-band') || a.closest('.hero'))) return;
+    if (globeOpened) return; globeOpened = true;
+    var pt = pageType();
+    try { (window.__ccEvents = window.__ccEvents || []).push(['globe_open', { source: 'button', page_type: pt.page_type, site_language: pt.site_language }]); } catch (err) {}
+    gtag('event', 'globe_open', { source: 'button', page_type: pt.page_type, site_language: pt.site_language, transport_type: 'beacon' });
+  }, true);
+
   var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
   var european = /^Europe\//.test(tz) || /^Atlantic\/(Canary|Madeira|Azores|Reykjavik|Faroe)$/.test(tz) || tz === 'Arctic/Longyearbyen';
 
