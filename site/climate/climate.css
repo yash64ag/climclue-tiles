@@ -18,7 +18,7 @@ h1{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.4px;margin:14
 h2{font-size:21px;line-height:1.3;margin:34px 0 8px;color:#142d3a}
 h3{font-size:17px;margin:20px 0 4px}
 .lede{font-size:18px;color:#34444c;margin:6px 0 14px}
-.cta{display:inline-block;background:#e8833a;color:#fff;font-weight:600;text-decoration:none;padding:9px 16px;border-radius:8px;margin:6px 0}
+.cta{display:inline-block;background:#e8833a;color:#142d3a;font-weight:600;text-decoration:none;padding:9px 16px;border-radius:8px;margin:6px 0}
 .cta:hover{background:#cf6f2a;color:#fff}
 .type{background:#fff;border:1px solid #eadfcb;border-left:5px solid #e8833a;border-radius:8px;padding:12px 16px;margin:14px 0}
 .type p{margin:4px 0}
@@ -33,7 +33,7 @@ th,td{padding:6px 8px;border-bottom:1px solid #efe6d6;text-align:right;white-spa
 th:first-child,thead th{text-align:left}
 thead th{font-size:13px;color:#4c5a60;vertical-align:bottom;white-space:normal}
 tfoot th,tfoot td{font-weight:600;border-top:2px solid #e3d6c0}
-td small,.alt{color:#7a868b;font-size:13px}
+td small,.alt{color:#5f6b70;font-size:13px}
 td small{display:block}
 .v{display:inline-block;min-width:3em;padding:1px 6px;border-radius:5px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;color:#1f2d33}.v.w{color:#fff}
 .summary{margin:14px 0 18px;padding:16px 18px;border:1px solid #e3d6c0;border-radius:14px;background:#fffdf8}
@@ -41,10 +41,10 @@ td small{display:block}
 .sum-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:0}
 .sum-grid div{padding:10px 12px;border-radius:10px;background:#f6f1e7}
 .sum-grid dt{font-size:12px;font-weight:700;color:#6b5a48;text-transform:uppercase;letter-spacing:.3px}
-.sum-grid dd{margin:2px 0 0}.sum-grid dd b{display:block;font-size:20px;color:#24414a}.sum-grid dd small{display:block;font-size:13px;color:#6b7a75;line-height:1.4}
+.sum-grid dd{margin:2px 0 0}.sum-grid dd b{display:block;font-size:20px;color:#24414a}.sum-grid dd small{display:block;font-size:13px;color:#56645f;line-height:1.4}
 .embed{margin:14px 0;padding:10px 14px;border:1px solid #e3d6c0;border-radius:12px;background:#fffdf8}.embed summary{cursor:pointer;font-weight:600;color:#a35d1d}
 .embed textarea{width:100%;box-sizing:border-box;font:12px/1.4 ui-monospace,Menlo,monospace;color:#24414a;background:#f6f1e7;border:1px solid #e3d6c0;border-radius:8px;padding:8px}
-.where-c{display:block;font-weight:400;color:#7a868b;font-size:13px}
+.where-c{display:block;font-weight:400;color:#5f6b70;font-size:13px}
 .tag{display:inline-block;margin:2px 4px 0 0;padding:0 6px;border-radius:4px;background:#f1ece2;color:#6b5a48;font-size:12px;font-weight:600}
 .small{font-size:14px;color:#5d6a70}
 details{background:#fff;border:1px solid #eadfcb;border-radius:8px;padding:8px 14px;margin:8px 0}
@@ -79,7 +79,7 @@ section p{margin:4px 0}
 /* Town names in table rows: left-aligned, the region or country on its own grey line (24 Nov). */
 tbody th{text-align:left;white-space:normal;min-width:9em}
 tbody th a{font-weight:600}
-th small{display:block;font-weight:400;color:#7a868b;font-size:13px;line-height:1.3}
+th small{display:block;font-weight:400;color:#5f6b70;font-size:13px;line-height:1.3}
 
 /* Globe pictures with numbered pins (scripts/seo/globe.ts) and the top-3 card beside them. */
 .globe{margin:0}
@@ -156,7 +156,7 @@ a.pin:hover{background:#efb875;color:#142d3a;z-index:3}
 .hero.no-fig{grid-template-columns:1fr}
 .keylist{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:14px;color:#dfe8ea}
 .keylist i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-2px}
-.cards .cv small.u{display:block;font-size:11px;font-weight:400;color:#7a868b;text-align:right}
+.cards .cv small.u{display:block;font-size:11px;font-weight:400;color:#5f6b70;text-align:right}
 .mbars{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(12,1fr);gap:5px;height:150px;align-items:end}
 .mbars li,.mbars a{height:100%}
 .mbars a{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;text-decoration:none}
