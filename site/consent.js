@@ -76,6 +76,12 @@
     gtag('event', 'globe_open', { source: 'button', page_type: pt.page_type, site_language: pt.site_language, transport_type: 'beacon' });
   }, true);
 
+  // Quick-game card on town and month pages: one count per answer (right or wrong), no names.
+  addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('pq')) window.ccTrack('teaser_answer', { game_name: 'higher-lower', correct: t.getAttribute('data-right') === '1' });
+  });
+
   var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
   var european = /^Europe\//.test(tz) || /^Atlantic\/(Canary|Madeira|Azores|Reykjavik|Faroe)$/.test(tz) || tz === 'Arctic/Longyearbyen';
 
