@@ -39,7 +39,7 @@
   // handler below. Each event is also kept in window.__ccEvents so it can be checked without Google (tests, DebugView).
   function pageType(p) {
     p = p || location.pathname;
-    var lang = /^\/es(\/|$)/.test(p) ? 'es' : 'en', q = p.replace(/^\/es\/?$/, '/climate/').replace(/^\/es\//, '/').replace(/^\/clima\//, '/climate/');
+    var lang = /^\/es(\/|$)/.test(p) ? 'es' : 'en', q = p.replace(/^\/es\/?$/, '/climate/').replace(/^\/es\//, '/').replace(/^\/clima\//, '/climate/').replace(/^\/donde-hace-calor\//, '/where-to-go/');
     var t = q === '/' ? 'globe'
       : /^\/climate\/?$/.test(q) ? 'country-index'
       : /^\/climate\/[^/]+\/?$/.test(q) ? 'country'
