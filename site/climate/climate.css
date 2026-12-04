@@ -237,3 +237,13 @@ footer .foot-social ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap
 footer .foot-social a{display:inline-flex;align-items:center;gap:7px;padding:6px 13px 6px 9px;border-radius:999px;background:#fff;border:1px solid #eadfcb;color:#142d3a;font-weight:600;font-size:14px;text-decoration:none}
 footer .foot-social a svg{color:var(--sc);flex:none}
 footer .foot-social a:hover{border-color:var(--sc);background:#fffaf2}
+
+/* Country pages: best time to visit, one strip of 12 months per big town (4 Dec 2026). */
+.visit{list-style:none;padding:0;margin:8px 0 6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.visit li{background:#fff;border:1px solid #eadfcb;border-left:4px solid var(--c,#e8833a);border-radius:12px;padding:10px 12px}
+.visit .vt{display:block;font-weight:700;color:#a14a12;text-decoration:none;margin-bottom:6px}
+.mstrip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-bottom:6px}
+.mstrip a,.mstrip span{display:block;text-align:center;font-size:12px;font-weight:700;line-height:24px;border-radius:5px;text-decoration:none;opacity:.45}
+.mstrip .on{opacity:1;box-shadow:0 0 0 2px #142d3a}
+.visit small{display:block;color:#56645f;font-size:13px}
+.sum-grid.tight{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
