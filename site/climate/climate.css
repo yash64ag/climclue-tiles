@@ -231,3 +231,9 @@ footer .foot-legal a:hover{border-color:#e8833a;color:#a8501a}
 .pq-a:checked~.play-res-a,.pq-b:checked~.play-res-b{display:block}
 .play-go{display:inline-block;margin:14px 12px 0 0;padding:9px 16px;border-radius:8px;background:#efb875;color:#142d3a;font-weight:700;text-decoration:none}
 .play-all{color:#cfe0e6;font-size:14px}
+footer .foot-social{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 12px}
+footer .foot-social .fs-k{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7a6a55}
+footer .foot-social ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+footer .foot-social a{display:inline-flex;align-items:center;gap:7px;padding:6px 13px 6px 9px;border-radius:999px;background:#fff;border:1px solid #eadfcb;color:#142d3a;font-weight:600;font-size:14px;text-decoration:none}
+footer .foot-social a svg{color:var(--sc);flex:none}
+footer .foot-social a:hover{border-color:var(--sc);background:#fffaf2}
