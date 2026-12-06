@@ -24,14 +24,7 @@
 	}
 	handle /assets/* {
 		root * /srv/climaclue/public/site
-		# Only files that exist are cached for a year. A missing one answers 404 with no-store, so a request that
-		# arrives just before a publish reaches the server can't leave Cloudflare holding a year-long 404
-		# (6 Dec 2026: that happened to a new Matchmaker chunk).
-		@found file
-		@missing not file
-		header @found Cache-Control "public, max-age=31536000, immutable"
-		header @missing Cache-Control "no-store"
-		respond @missing 404
+		header Cache-Control "public, max-age=31536000, immutable"
 		file_server
 	}
 	handle {
@@ -41,6 +34,10 @@
 		file_server
 	}
 	handle_errors {
+		# Errors are never cached. Without this a missing /assets file kept the year-long "immutable" header set
+		# above, and Cloudflare held the 404 for a year (6 Dec 2026: a new Matchmaker chunk asked for just before
+		# the server had pulled it).
+		header Cache-Control "no-store"
 		root * /srv/climaclue/public/site
 		rewrite * /404.html
 		file_server
