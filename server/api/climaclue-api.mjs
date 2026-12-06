@@ -28288,6 +28288,50 @@ function sanitizePlaces(raw) {
 	}));
 }
 var cleanName = (name) => name.replace(/\s+/g, " ").trim().slice(0, 60);
+var TABS$1 = /* @__PURE__ */ new Set([
+	"climate",
+	"temperature",
+	"rain",
+	"sunshine",
+	"wind",
+	"humidity",
+	"snow"
+]);
+/** One well-formed answer, trimmed to size, or null. Same rules in the browser and on the server. */
+function sanitizeAnswer(raw) {
+	const r = raw;
+	if (!r || typeof r !== "object" || typeof r.q !== "string" || typeof r.a !== "string" || !r.place || typeof r.place !== "object") return null;
+	const { name, lon, lat } = r.place;
+	if (typeof name !== "string" || typeof lon !== "number" || typeof lat !== "number" || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) return null;
+	const q = r.q.replace(/\s+/g, " ").trim().slice(0, 300), a = r.a.trim().slice(0, 6e3);
+	if (!q || !a) return null;
+	return {
+		id: typeof r.id === "string" && /^[a-z0-9]{4,40}$/i.test(r.id) ? r.id : `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+		q,
+		a,
+		place: {
+			name: name.replace(/\s+/g, " ").trim().slice(0, 80) || "A place",
+			lon: Math.round(lon * 1e4) / 1e4,
+			lat: Math.round(lat * 1e4) / 1e4
+		},
+		tab: typeof r.tab === "string" && TABS$1.has(r.tab) ? r.tab : "climate",
+		savedAt: typeof r.savedAt === "string" ? r.savedAt.slice(0, 40) : (/* @__PURE__ */ new Date()).toISOString()
+	};
+}
+function sanitizeAnswers(raw) {
+	if (!Array.isArray(raw)) return [];
+	const seen = /* @__PURE__ */ new Set(), out = [];
+	for (const x of raw) {
+		const a = sanitizeAnswer(x);
+		if (a && !seen.has(a.id)) {
+			seen.add(a.id);
+			out.push(a);
+		}
+	}
+	return out.slice(0, 300);
+}
+/** The same answer to the same question about the same place: saving it twice keeps one copy. */
+var sameAnswer = (x, y) => x.q === y.q && x.a.trim() === y.a.trim() && Math.abs(x.place.lon - y.place.lon) < .001 && Math.abs(x.place.lat - y.place.lat) < .001;
 // api/accounts.ts
 /**
 * ClimaClue accounts: "Sign in with Google", sessions, saved places and a per-account member flag.
@@ -28299,6 +28343,8 @@ var cleanName = (name) => name.replace(/\s+/g, " ").trim().slice(0, 60);
 *   httpOnly, Secure, SameSite=Lax session cookie holding a random token (only its SHA-256 is stored; 30 days).
 * - GET /api/me, DELETE /api/me (deletes the account, its places and sessions), POST /api/auth/logout.
 * - GET/PUT /api/places: the signed-in user's saved places (same shape and checks as src/saved-places.ts).
+* - GET /api/answers (any signed-in account), POST /api/answers {answer} (members only), DELETE /api/answers?id=: the
+*   ClimaClue answers a member saved (src/saved-answers.ts), at most 300.
 * - GET /api/config: {googleClientId, user} so the site shows "Sign in" only when accounts are configured.
 * State changes need the header `X-ClimaClue: 1` (a cross-site form or simple request cannot send it) and, when the
 * browser sends an Origin, an Origin matching the site; together with SameSite=Lax this blocks cross-site requests.
@@ -28408,6 +28454,7 @@ function createAccountStore(dir, clock = () => Date.now()) {
 		"users",
 		"sessions",
 		"places",
+		"answers",
 		"allowance",
 		"events"
 	];
@@ -28415,6 +28462,7 @@ function createAccountStore(dir, clock = () => Date.now()) {
 		users: {},
 		sessions: {},
 		places: {},
+		answers: {},
 		allowance: {},
 		events: {}
 	};
@@ -28529,15 +28577,47 @@ function createAccountStore(dir, clock = () => Date.now()) {
 			save("places");
 			return data.places[userId];
 		},
+		getAnswers(userId) {
+			fresh();
+			return sanitizeAnswers(data.answers[userId] ?? []);
+		},
+		/** Keep one more answer (newest first). The same answer saved twice keeps one copy. Null when the list is full. */
+		addAnswer(userId, raw) {
+			fresh();
+			if (!data.users[userId]) throw new AuthError("no_user");
+			const a = sanitizeAnswer({
+				...raw,
+				savedAt: new Date(clock()).toISOString()
+			});
+			if (!a) throw new AuthError("bad_json");
+			const list = sanitizeAnswers(data.answers[userId] ?? []), dup = list.find((x) => sameAnswer(x, a));
+			if (dup) return dup;
+			if (list.length >= 300) return null;
+			if (list.some((x) => x.id === a.id)) a.id = `a${randomBytes(6).toString("hex")}`;
+			data.answers[userId] = [a, ...list];
+			save("answers");
+			return a;
+		},
+		removeAnswer(userId, id) {
+			fresh();
+			const list = data.answers[userId] ?? [], next = list.filter((x) => x.id !== id);
+			if (next.length === list.length) return false;
+			if (next.length) data.answers[userId] = next;
+			else delete data.answers[userId];
+			save("answers");
+			return true;
+		},
 		deleteUser(userId) {
 			fresh();
 			if (!data.users[userId]) return false;
 			delete data.users[userId];
 			delete data.places[userId];
+			delete data.answers[userId];
 			delete data.allowance[userId];
 			for (const [k, s] of Object.entries(data.sessions)) if (s.userId === userId) delete data.sessions[k];
 			save("users");
 			save("places");
+			save("answers");
 			save("sessions");
 			save("allowance");
 			return true;
@@ -28739,7 +28819,7 @@ function createAccounts(opts) {
 			});
 			return true;
 		}
-		if (path !== "/api/me" && path !== "/api/places" && !path.startsWith("/api/auth/")) return false;
+		if (path !== "/api/me" && path !== "/api/places" && path !== "/api/answers" && !path.startsWith("/api/auth/")) return false;
 		if (!enabled) {
 			send$1(res, 404, { error: "Accounts are not switched on" });
 			return true;
@@ -28822,6 +28902,34 @@ function createAccounts(opts) {
 				}
 				const limit = Math.max(opts.placesLimit ? opts.placesLimit(user) : 200, store.getPlaces(user.id).length);
 				send$1(res, 200, { places: store.setPlaces(user.id, body.places.slice(0, limit)) });
+				return true;
+			}
+			if (path === "/api/answers" && method === "GET") {
+				send$1(res, 200, { answers: store.getAnswers(user.id) });
+				return true;
+			}
+			if (path === "/api/answers" && method === "POST") {
+				if (!isMember(user, clock())) {
+					send$1(res, 403, { error: "Saving answers is for members." });
+					return true;
+				}
+				if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) {
+					send$1(res, 415, { error: "JSON expected" });
+					return true;
+				}
+				const body = await readJson(req, 16e3);
+				const a = store.addAnswer(user.id, body?.answer);
+				if (!a) {
+					send$1(res, 409, { error: `You have saved 300 answers, the most there is room for. Delete some to save more.` });
+					return true;
+				}
+				send$1(res, 200, { answer: a });
+				return true;
+			}
+			if (path === "/api/answers" && method === "DELETE") {
+				const id = new URL(req.url ?? "", "http://x").searchParams.get("id") ?? "";
+				store.removeAnswer(user.id, id);
+				send$1(res, 200, { ok: true });
 				return true;
 			}
 			send$1(res, 405, { error: "Method not allowed" });
