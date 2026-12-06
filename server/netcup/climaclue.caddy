@@ -40,6 +40,9 @@
 		file_server
 	}
 	handle_errors {
+		# Errors are never cached: otherwise a missing /assets file keeps the year-long "immutable" header and
+		# Cloudflare holds the 404 for a year. Installed on the live server by hand on 6 Dec 2026.
+		header Cache-Control "no-store"
 		root * /srv/climaclue/public/site
 		rewrite * /404.html
 		file_server

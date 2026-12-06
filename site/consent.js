@@ -27,10 +27,18 @@
   gtag('config', ID);
 
   if (live) {
-    var start = function () {
-      var go = function () { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID; document.head.appendChild(s); };
-      setTimeout(function () { window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go(); }, 1500);
+    // Google's script loads on the visitor's first touch, scroll, key or mouse move, or 8 s after the page has loaded,
+    // whichever comes first (6 Dec 2026: it was 1.5 s, and its work then landed in the phone's busy start-up).
+    // Events from before it loads wait in dataLayer and are sent when it arrives. Trade-off: a visitor who leaves within
+    // 8 s without touching the page at all is not counted.
+    var loaded = false, ACTS = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'];
+    var go = function () {
+      if (loaded) return; loaded = true;
+      ACTS.forEach(function (t) { removeEventListener(t, go, true); });
+      var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID; document.head.appendChild(s);
     };
+    ACTS.forEach(function (t) { addEventListener(t, go, { capture: true, passive: true, once: true }); });
+    var start = function () { setTimeout(function () { window.requestIdleCallback ? requestIdleCallback(go, { timeout: 2000 }) : go(); }, 8000); };
     document.readyState === 'complete' ? start() : addEventListener('load', start);
   }
 
