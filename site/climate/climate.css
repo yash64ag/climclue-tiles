@@ -250,3 +250,12 @@ footer .foot-social a:hover{border-color:var(--sc);background:#fffaf2}
 .mstrip .on{opacity:1;box-shadow:0 0 0 2px #142d3a}
 .visit small{display:block;color:#56645f;font-size:13px}
 .sum-grid.tight{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+/* For-teachers activities (/teachers/): one white card per activity, coloured edge like the other cards. */
+.act{margin:14px 0;padding:14px 18px 10px;background:#fff;border:1px solid #eadfcb;border-left:4px solid #e8833a;border-radius:12px}
+.act h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:19px;color:#1f2c33}
+.act-i{font-size:24px;line-height:1}
+.act-tags{margin:0 0 8px;font-size:13px;color:#5d6a70}.act-tags b{color:#a35d1d}
+.act-q{margin:0 0 6px;font-weight:600;font-size:17px;color:#24414a}
+.act ol.steps{list-style:none;margin:6px 0 12px;padding:0;counter-reset:st;display:grid;gap:6px}.act ol.steps li{counter-increment:st;display:flex;gap:10px;align-items:baseline}.act ol.steps li::before{content:counter(st);flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#142d3a;color:#efb875;font-size:12px;font-weight:700;transform:translateY(-1px)}
+.act details{margin:10px 0 4px;background:#fbf7ef}
+@media (max-width:560px){.act{padding:12px 14px 8px}.act h3{font-size:17px}}
