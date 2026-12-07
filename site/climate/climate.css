@@ -181,6 +181,7 @@ a.pin:hover{background:#efb875;color:#142d3a;z-index:3}
 .explore-band a:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,45,58,.25);color:#edf2f2}
 .explore-band img{width:84px;height:84px;flex:none;border-radius:20px;background:#fff1;padding:6px}
 .explore-band .eb-t{flex:1;min-width:0}
+.explore-band .eb-k{display:block;margin:0 0 3px;font-size:11.5px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#efb875}
 .explore-band .eb-t b{display:block;font-size:18px;line-height:1.3;color:#fff}
 .explore-band .eb-t small{display:block;margin-top:4px;font-size:14px;line-height:1.45;color:#b9c8cf}
 .explore-band .eb-go{flex:none;background:#e8833a;color:#fff;font-weight:700;padding:10px 16px;border-radius:999px;white-space:nowrap}
@@ -259,3 +260,9 @@ footer .foot-social a:hover{border-color:var(--sc);background:#fffaf2}
 .act ol.steps{list-style:none;margin:6px 0 12px;padding:0;counter-reset:st;display:grid;gap:6px}.act ol.steps li{counter-increment:st;display:flex;gap:10px;align-items:baseline}.act ol.steps li::before{content:counter(st);flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#142d3a;color:#efb875;font-size:12px;font-weight:700;transform:translateY(-1px)}
 .act details{margin:10px 0 4px;background:#fbf7ef}
 @media (max-width:560px){.act{padding:12px 14px 8px}.act h3{font-size:17px}}
+/* Slim top bar (7 Dec 2026): on phones the brand and the links share one short bar; the links scroll sideways in one
+   line instead of wrapping onto two or three lines. */
+@media (max-width:700px){.top{flex-wrap:nowrap;gap:12px;padding:8px 12px}.brand{font-size:17px;gap:7px;flex:none}.brand img{width:28px;height:28px}
+.top nav{flex-wrap:nowrap;overflow-x:auto;gap:14px;font-size:14px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:18px}
+.top nav::-webkit-scrollbar{display:none}.top nav a{white-space:nowrap}}
+@media (max-width:560px){.explore-band .eb-k{font-size:10px;letter-spacing:1px;white-space:nowrap}}
