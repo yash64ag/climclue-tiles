@@ -13,6 +13,14 @@
 		}
 	}
 	header X-Content-Type-Options "nosniff"
+	# Standard security headers (7 Dec 2026: a school network's filter flagged the site; see PROJECT_STATUS).
+	# No X-Frame-Options / frame-ancestors limit: /embed/ charts are meant to be shown in other sites' iframes.
+	header Strict-Transport-Security "max-age=31536000"
+	header Referrer-Policy "strict-origin-when-cross-origin"
+	header Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=(), payment=()"
+	header Cross-Origin-Opener-Policy "same-origin-allow-popups"
+	# Report-only first: browsers log what this would block without blocking it. Enforce once it shows nothing.
+	header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com"
 	# ClimaClue's chat service (holds the API key; see climaclue-api.service).
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8090
