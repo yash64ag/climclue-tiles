@@ -62,14 +62,16 @@
   window.ccPageType = pageType;
   window.ccTrack = function (name, params) {
     var p = {}; params = params || {};
-    for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) p[k] = params[k];
+    // GA4 reads event parameters named source/medium/campaign/term/content as where the visit came from: a globe_open
+    // with source "homepage" showed up as a new "homepage / (not set)" visit (7 Dec 2026). Never send those names.
+    for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k) && !/^(source|medium|campaign|term|content)$/.test(k)) p[k] = params[k];
     if (!p.page_type) { var pt = pageType(); p.page_type = pt.page_type; p.site_language = pt.site_language; }
     try { (window.__ccEvents = window.__ccEvents || []).push([name, p]); } catch (e) {}
     gtag('event', name, p);
   };
   // globe_open, at most once per page view.
   var globeOpened = false;
-  window.ccGlobeOpen = function (source) { if (globeOpened) return; globeOpened = true; window.ccTrack('globe_open', { source: source }); };
+  window.ccGlobeOpen = function (source) { if (globeOpened) return; globeOpened = true; window.ccTrack('globe_open', { from: source }); };
   // Static pages: "Open … on the globe" buttons and the explore panel at the foot of every page. They lead to the
   // interactive globe ("/" or "/#…"), so the event goes with the beacon transport (sent even as the page changes).
   if (location.pathname !== '/') addEventListener('click', function (e) {
@@ -80,8 +82,8 @@
     if (!(a.classList.contains('cta') || a.closest('.explore-band') || a.closest('.hero'))) return;
     if (globeOpened) return; globeOpened = true;
     var pt = pageType();
-    try { (window.__ccEvents = window.__ccEvents || []).push(['globe_open', { source: 'button', page_type: pt.page_type, site_language: pt.site_language }]); } catch (err) {}
-    gtag('event', 'globe_open', { source: 'button', page_type: pt.page_type, site_language: pt.site_language, transport_type: 'beacon' });
+    try { (window.__ccEvents = window.__ccEvents || []).push(['globe_open', { from: 'button', page_type: pt.page_type, site_language: pt.site_language }]); } catch (err) {}
+    gtag('event', 'globe_open', { from: 'button', page_type: pt.page_type, site_language: pt.site_language, transport_type: 'beacon' });
   }, true);
 
   // Quick-game card on town and month pages: one count per answer (right or wrong), no names.
