@@ -180,7 +180,7 @@ h2{font-size:32px;letter-spacing:-.6px;margin:64px 0 8px;text-align:center}h2+.s
       b.onclick = function () {
         buttons.forEach(function (x) { x.disabled = true; });
         b.textContent = 'Opening checkout…';
-        post('/api/billing/checkout', { plan: plan }).then(function (j) { location.href = j.url; }, function (e) {
+        (window.ccTrack && window.ccTrack('checkout_start', { plan: String(plan) }), post('/api/billing/checkout', { plan: plan })).then(function (j) { location.href = j.url; }, function (e) {
           say(e.message || 'Checkout couldn’t start just now. Try again shortly.', 'warn'); buy();
         });
       };
@@ -205,7 +205,7 @@ h2{font-size:32px;letter-spacing:-.6px;margin:64px 0 8px;text-align:center}h2+.s
       var bp = document.getElementById('buy-pack');
       bp.onclick = function () {
         bp.disabled = true; bp.textContent = 'Opening checkout…';
-        post('/api/billing/checkout', { pack: true }).then(function (j) { location.href = j.url; }, function (e) { say(e.message || 'Checkout couldn’t start just now. Try again shortly.', 'warn'); bp.disabled = false; bp.textContent = 'Buy 100 more questions · $3'; });
+        (window.ccTrack && window.ccTrack('checkout_start', { plan: 'pack' }), post('/api/billing/checkout', { pack: true })).then(function (j) { location.href = j.url; }, function (e) { say(e.message || 'Checkout couldn’t start just now. Try again shortly.', 'warn'); bp.disabled = false; bp.textContent = 'Buy 100 more questions · $3'; });
       };
     }
     var manage = document.getElementById('manage');
