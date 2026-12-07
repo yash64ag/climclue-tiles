@@ -167,7 +167,7 @@
    "unit": "\u00b0C",
    "scale": 0.01,
    "how": "mean of the 12 monthly sea temperatures of the nearest sea within 60 km",
-   "areas_with_value": 150464
+   "areas_with_value": 184166
   },
   {
    "key": "warmest_sea_month",
@@ -175,7 +175,7 @@
    "unit": "\u00b0C",
    "scale": 0.01,
    "how": "highest monthly sea temperature",
-   "areas_with_value": 150464
+   "areas_with_value": 184166
   },
   {
    "key": "day_to_day_spread",
