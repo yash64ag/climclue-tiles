@@ -29991,12 +29991,232 @@ function hoursFromMet(steps) {
 	}
 	return out;
 }
+var kmBetween$1 = (a, b, c, d) => {
+	const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+	return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+var MAX_KM = 30;
+var MAX_DZ = 250;
+/** The nearest station within 30 km (and, where the point's height is known, within 250 m of it) with a report in the
+*  last 3 hours, and its reports as one value per whole hour: the report nearest the hour, within 30 minutes. */
+function observedNear(reports, lat, lon, alt, now) {
+	const by = /* @__PURE__ */ new Map();
+	for (const m of reports) if (typeof m.temp === "number" && Number.isFinite(m.lat) && Number.isFinite(m.lon)) {
+		let l = by.get(m.icaoId);
+		if (!l) by.set(m.icaoId, l = []);
+		l.push(m);
+	}
+	const hourly = (list) => {
+		const hours = /* @__PURE__ */ new Map();
+		for (const m of list) {
+			const ms = m.obsTime * 1e3, h = Math.round(ms / HOUR) * HOUR, d = Math.abs(ms - h);
+			if (d > HOUR / 2 || ms > now) continue;
+			const had = hours.get(h);
+			if (!had || d < had.d) hours.set(h, {
+				d,
+				m
+			});
+		}
+		return hours;
+	};
+	const cands = [];
+	for (const list of by.values()) {
+		const m = list[0], km = kmBetween$1(lat, lon, m.lat, m.lon);
+		if (km > MAX_KM || alt !== void 0 && typeof m.elev === "number" && Math.abs(m.elev - alt) > MAX_DZ) continue;
+		if (!list.some((x) => now - x.obsTime * 1e3 < 3 * HOUR)) continue;
+		cands.push({
+			km,
+			list,
+			hours: hourly(list)
+		});
+	}
+	if (!cands.length) return null;
+	const most = Math.max(...cands.map((c) => c.hours.size)), best = cands.filter((c) => c.hours.size >= .8 * most).sort((x, y) => x.km - y.km)[0];
+	const out = [...best.hours.entries()].sort((a, b) => a[0] - b[0]).map(([h, { m }]) => {
+		const o = {
+			t: new Date(h).toISOString().replace(".000", ""),
+			temp: m.temp
+		};
+		if (typeof m.dewp === "number") {
+			o.dew = m.dewp;
+			o.hum = Math.round(Math.min(100, 100 * Math.exp(17.625 * m.dewp / (243.04 + m.dewp)) / Math.exp(17.625 * o.temp / (243.04 + o.temp))));
+		}
+		if (typeof m.wspd === "number") o.wind = Math.round(m.wspd * .514444 * 10) / 10;
+		if (typeof m.wdir === "number") o.dir = m.wdir;
+		const raw = ` ${m.rawOb ?? ""} `, c = m.cover ?? "";
+		o.sym = /\s[-+]?(VC)?(TS)/.test(raw) ? "rainandthunder" : /\s[-+]?\w*SN\b/.test(raw) ? "snow" : /\s\+\w*RA\b/.test(raw) ? "heavyrain" : /\s[-]?\w*(RA|DZ)\b/.test(raw) ? "lightrain" : /\s(FG|BR)\s/.test(raw) && /OVC|BKN|VV/.test(c) ? "fog" : /OVC|VV/.test(c) ? "cloudy" : /BKN/.test(c) ? "partlycloudy" : /SCT/.test(c) ? "fair" : "clearsky";
+		return o;
+	});
+	const m = best.list[0];
+	return out.length ? {
+		id: m.icaoId,
+		name: (m.name ?? m.icaoId).replace(/,\s*[A-Z]{2}$/, ""),
+		km: Math.round(best.km * 10) / 10,
+		hours: out
+	} : null;
+}
+/** MET's steps with the first hours moved toward the latest measurement: the gap at the time of the report, capped at
+*  6 °C, fading by e every 6 hours (a forecast that starts a few degrees off is usually off by less as the day goes
+*  on). Returns the moved steps and the gap. */
+function nudgeSteps(steps, obs, now) {
+	const last = obs?.hours[obs.hours.length - 1];
+	if (!last || !steps.length) return {
+		steps,
+		by: 0
+	};
+	const tObs = Date.parse(last.t);
+	if (now - tObs > 2 * HOUR) return {
+		steps,
+		by: 0
+	};
+	const at = (i) => steps[i].data.instant?.details?.air_temperature;
+	let fcAt;
+	const t0 = Date.parse(steps[0].time);
+	if (tObs <= t0) fcAt = t0 - tObs <= 1.5 * HOUR ? at(0) : void 0;
+	else for (let i = 1; i < steps.length; i++) {
+		const a = Date.parse(steps[i - 1].time), b = Date.parse(steps[i].time);
+		if (tObs <= b) {
+			const x = at(i - 1), y = at(i);
+			if (typeof x === "number" && typeof y === "number") fcAt = x + (y - x) * (tObs - a) / (b - a);
+			break;
+		}
+	}
+	if (typeof fcAt !== "number") return {
+		steps,
+		by: 0
+	};
+	const by = Math.max(-6, Math.min(6, last.temp - fcAt));
+	if (Math.abs(by) < .3) return {
+		steps,
+		by: 0
+	};
+	return {
+		steps: steps.map((s) => {
+			const dt = Date.parse(s.time) - tObs, d = by * Math.exp(-Math.max(0, dt) / (6 * HOUR));
+			if (Math.abs(d) < .05 || !s.data.instant?.details) return s;
+			const det = s.data.instant.details, six = s.data.next_6_hours?.details;
+			return {
+				...s,
+				data: {
+					...s.data,
+					instant: { details: {
+						...det,
+						...typeof det.air_temperature === "number" ? { air_temperature: det.air_temperature + d } : {},
+						...typeof det.apparent_air_temperature === "number" ? { apparent_air_temperature: det.apparent_air_temperature + d } : {}
+					} },
+					...six && s.data.next_6_hours ? { next_6_hours: {
+						...s.data.next_6_hours,
+						details: {
+							...six,
+							...typeof six.air_temperature_max === "number" ? { air_temperature_max: six.air_temperature_max + d } : {},
+							...typeof six.air_temperature_min === "number" ? { air_temperature_min: six.air_temperature_min + d } : {}
+						}
+					} } : {}
+				}
+			};
+		}),
+		by: Math.round(by * 10) / 10
+	};
+}
+// api/observations.ts
+/**
+* Hourly weather-station reports near a point, for the hours already past today: MET Norway's forecast starts at the
+* current hour, so without these "today" would miss its morning (New York, 7 Dec 2026: 67 °F at 10 AM, a front, 52 °F
+* by the time the forecast started). Source: NOAA Aviation Weather Center data API (METAR reports from airports
+* worldwide; US Government work, public domain): https://aviationweather.gov/data/api/
+*
+* Requests are shared by everyone asking the same thing for 15 minutes (METARs come
+* hourly); at most 3 requests a second leave the server (the API asks for under 100 a minute); a failure is remembered
+* for 5 minutes so a slow API never holds up the forecast.
+*/
+var API = "https://aviationweather.gov/api/data/metar";
+var TTL = 9e5;
+var FAIL_TTL = 3e5;
+var PER_SECOND$1 = 3;
+var MAX_ENTRIES$1 = 5e3;
+var NEAREST = 4;
+var REACH_KM = 30;
+var kmBetween = (a, b, c, d) => {
+	const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+	return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+function createObservations(opts) {
+	const fetcher = opts.fetcher ?? fetch, now = opts.now ?? Date.now;
+	const cache = /* @__PURE__ */ new Map(), pending = /* @__PURE__ */ new Map();
+	let second = 0, sent = 0;
+	async function call(query) {
+		const s = Math.floor(now() / 1e3);
+		if (s !== second) {
+			second = s;
+			sent = 0;
+		}
+		if (++sent > PER_SECOND$1) return "busy";
+		try {
+			const res = await fetcher(`${API}?${query}&format=json`, {
+				headers: { "User-Agent": opts.userAgent },
+				signal: AbortSignal.timeout(4e3)
+			});
+			if (res.status === 204) return [];
+			if (!res.ok) return null;
+			const j = await res.json();
+			return Array.isArray(j) ? j : null;
+		} catch {
+			return null;
+		}
+	}
+	/** One cached request (15 minutes; a failure for 5), shared by everyone asking the same thing meanwhile. */
+	async function cached(key, query) {
+		const t = now(), hit = cache.get(key);
+		if (hit && t - hit.at < (hit.value ? TTL : FAIL_TTL)) return hit.value;
+		let job = pending.get(key);
+		if (!job) {
+			job = call(query).finally(() => pending.delete(key));
+			pending.set(key, job);
+		}
+		const got = await job;
+		if (got === "busy") return hit?.value ?? null;
+		const value = got ?? hit?.value ?? null;
+		cache.delete(key);
+		cache.set(key, {
+			at: t,
+			value
+		});
+		while (cache.size > MAX_ENTRIES$1) cache.delete(cache.keys().next().value);
+		return value;
+	}
+	/** The best nearby station's hourly reports for the last day or so, or null (none near, or the API unavailable).
+	*  First the stations reporting in the last 2 hours in a 1.5° box around the point's 0.5° tile (the area query stops at
+	*  400 reports, so it can't carry 30 hours), then 30 hours from the few nearest of them. */
+	async function near(lat, lon, alt) {
+		const la = Math.round(lat * 2) / 2, lo = Math.round(lon * 2) / 2;
+		const recent = await cached(`box ${la},${lo}`, `bbox=${[
+			la - .75,
+			lo - .75,
+			la + .75,
+			lo + .75
+		].map((v) => v.toFixed(2)).join(",")}&hours=2`);
+		if (!recent) return null;
+		const ids = [...new Map(recent.map((m) => [m.icaoId, m])).values()].map((m) => ({
+			id: m.icaoId,
+			km: kmBetween(lat, lon, m.lat, m.lon)
+		})).filter((c) => c.km <= REACH_KM).sort((a, b) => a.km - b.km).slice(0, NEAREST).map((c) => c.id).sort();
+		if (!ids.length) return null;
+		const reports = await cached(`ids ${ids.join(",")}`, `ids=${ids.join(",")}&hours=30`);
+		return reports ? observedNear(reports, lat, lon, alt, now()) : null;
+	}
+	return { near };
+}
 // api/forecast.ts
 var MET = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
 var MAX_ENTRIES = 2e4;
 var PER_SECOND = 8;
 function createForecast(opts) {
 	const fetcher = opts.fetcher ?? fetch, now = opts.now ?? Date.now;
+	const observations = opts.observations === void 0 ? createObservations({
+		userAgent: opts.userAgent,
+		fetcher: opts.fetcher,
+		now
+	}) : opts.observations;
 	const cache = /* @__PURE__ */ new Map(), pending = /* @__PURE__ */ new Map();
 	let second = 0, sent = 0;
 	const nordic = (lat, lon) => lat >= 52 && lat <= 72 && lon >= -10 && lon <= 35;
@@ -30030,26 +30250,56 @@ function createForecast(opts) {
 		}
 		const { offsetHours, days } = daysFromMet(met.properties?.timeseries ?? [], lon, tz);
 		if (!days.length) throw new Error("MET Norway sent no forecast");
+		const body = {
+			lat,
+			lon,
+			updated: met.properties?.meta?.updated_at ?? new Date(t).toISOString(),
+			fetched: new Date(t).toISOString(),
+			offsetHours,
+			...tz ? { tz } : {},
+			days,
+			hours: hoursFromMet(met.properties?.timeseries ?? [])
+		};
+		const alt = met.geometry?.coordinates?.[2];
 		return {
-			body: {
-				lat,
-				lon,
-				updated: met.properties?.meta?.updated_at ?? new Date(t).toISOString(),
-				fetched: new Date(t).toISOString(),
-				offsetHours,
-				...tz ? { tz } : {},
-				days,
-				hours: hoursFromMet(met.properties?.timeseries ?? [])
-			},
+			body,
+			steps: met.properties?.timeseries ?? [],
+			...typeof alt === "number" ? { alt } : {},
 			expires: hold,
 			lastModified: res.headers.get("last-modified")
 		};
 	}
+	/** The forecast with the nearest station's reports for today's past hours, and the first hours moved toward the latest
+	*  report (scripts in src/forecast.ts: observedNear, nudgeSteps). Without a station the forecast is as MET sent it. */
+	async function withObs(e) {
+		const b = e.body, obs = observations ? await observations.near(b.lat, b.lon, e.alt).catch(() => null) : null;
+		if (!obs) return b;
+		const { steps, by } = nudgeSteps(e.steps, obs, now());
+		if (!by) return {
+			...b,
+			obs
+		};
+		const { days } = daysFromMet(steps, b.lon, b.tz);
+		return days.length ? {
+			...b,
+			days,
+			hours: hoursFromMet(steps),
+			obs,
+			nudge: by
+		} : {
+			...b,
+			obs
+		};
+	}
 	/** The forecast for a point, from the cache when it is still fresh. */
 	async function get(latIn, lonIn) {
+		const e = await entry(latIn, lonIn);
+		return "stale" in e ? e.stale : withObs(e);
+	}
+	async function entry(latIn, lonIn) {
 		const lat = Math.round(latIn * 100) / 100, lon = Math.round(lonIn * 100) / 100, key = `${lat},${lon}`;
 		const hit = cache.get(key);
-		if (hit && hit.expires > now()) return hit.body;
+		if (hit && hit.expires > now()) return hit;
 		let job = pending.get(key);
 		if (!job) {
 			job = refresh(key, lat, lon, hit).then((e) => {
@@ -30061,12 +30311,12 @@ function createForecast(opts) {
 			pending.set(key, job);
 		}
 		try {
-			return (await job).body;
+			return await job;
 		} catch (e) {
-			if (hit) return {
+			if (hit) return { stale: {
 				...hit.body,
 				stale: true
-			};
+			} };
 			throw e;
 		}
 	}
