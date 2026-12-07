@@ -229,6 +229,9 @@ footer .foot-legal a:hover{border-color:#e8833a;color:#a8501a}
 .play-res{display:none;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#0f2430;line-height:1.5}
 .play-res.ok b{color:#7fe0a8}.play-res.no b{color:#ffb38a}
 .pq-a:checked~.play-res-a,.pq-b:checked~.play-res-b{display:block}
+.play-why{display:none;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#122a38;border-left:3px solid #ffd27a;line-height:1.5;font-size:.94em}
+.play-why b{color:#ffd27a}.play-why p{margin:6px 0 0}
+.pq:checked~.play-why{display:block}
 .play-go{display:inline-block;margin:14px 12px 0 0;padding:9px 16px;border-radius:8px;background:#efb875;color:#142d3a;font-weight:700;text-decoration:none}
 .play-all{color:#cfe0e6;font-size:14px}
 footer .foot-social{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 12px}
