@@ -30144,6 +30144,11 @@ function createObservations(opts) {
 	const fetcher = opts.fetcher ?? fetch, now = opts.now ?? Date.now;
 	const cache = /* @__PURE__ */ new Map(), pending = /* @__PURE__ */ new Map();
 	let second = 0, sent = 0;
+	const seen = {
+		ok: 0,
+		failed: 0,
+		last: ""
+	};
 	async function call(query) {
 		const s = Math.floor(now() / 1e3);
 		if (s !== second) {
@@ -30156,11 +30161,28 @@ function createObservations(opts) {
 				headers: { "User-Agent": opts.userAgent },
 				signal: AbortSignal.timeout(4e3)
 			});
-			if (res.status === 204) return [];
-			if (!res.ok) return null;
+			if (res.status === 204) {
+				seen.ok++;
+				seen.last = "204";
+				return [];
+			}
+			if (!res.ok) {
+				seen.failed++;
+				seen.last = `HTTP ${res.status}`;
+				return null;
+			}
 			const j = await res.json();
-			return Array.isArray(j) ? j : null;
-		} catch {
+			if (!Array.isArray(j)) {
+				seen.failed++;
+				seen.last = "not a list";
+				return null;
+			}
+			seen.ok++;
+			seen.last = "ok";
+			return j;
+		} catch (err) {
+			seen.failed++;
+			seen.last = err?.name ?? "error";
 			return null;
 		}
 	}
@@ -30204,7 +30226,10 @@ function createObservations(opts) {
 		const reports = await cached(`ids ${ids.join(",")}`, `ids=${ids.join(",")}&hours=30`);
 		return reports ? observedNear(reports, lat, lon, alt, now()) : null;
 	}
-	return { near };
+	return {
+		near,
+		status: () => ({ ...seen })
+	};
 }
 // api/forecast.ts
 var MET = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
@@ -30347,7 +30372,8 @@ function createForecast(opts) {
 	}
 	return {
 		handle,
-		get
+		get,
+		obsStatus: () => observations?.status() ?? null
 	};
 }
 // api/server.ts
@@ -30636,7 +30662,8 @@ async function handle(req, res) {
 		ok: true,
 		chat: !!client && !overCap(),
 		stored: stored.size,
-		accounts: accounts.enabled
+		accounts: accounts.enabled,
+		stations: forecast.obsStatus()
 	});
 	if (await accounts.handle(req, res, path)) return;
 	if (await billing.handle(req, res, path)) return;
