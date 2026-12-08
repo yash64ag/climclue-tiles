@@ -317,7 +317,7 @@ function isEmptyObj(obj) {
 function hasOwn(obj, key) {
 	return Object.prototype.hasOwnProperty.call(obj, key);
 }
-function isObj(obj) {
+function isObj$1(obj) {
 	return obj != null && typeof obj === "object" && !Array.isArray(obj);
 }
 var validatePositiveInteger = (name, n) => {
@@ -3487,10 +3487,10 @@ function utf8Length(text) {
 * only from the `message_delta` of a streamed Message on, and are set only when `complete` is true.
 */
 function setUsageSumAttributes(span, usage, complete) {
-	if (!isObj(usage)) return;
+	if (!isObj$1(usage)) return;
 	if (typeof usage["input_tokens"] === "number") span.setAttribute(ATTR_GEN_AI_USAGE_INPUT_TOKENS, inputTokens(usage));
 	if (!complete) return;
-	const compactions = (Array.isArray(usage["iterations"]) ? usage["iterations"] : []).filter((each) => isObj(each) && each["type"] === "compaction");
+	const compactions = (Array.isArray(usage["iterations"]) ? usage["iterations"] : []).filter((each) => isObj$1(each) && each["type"] === "compaction");
 	if (compactions.length > 0) {
 		span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, compactions.reduce((sum, each) => sum + inputTokens(each), 0));
 		span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum, each) => sum + count(each, "output_tokens"), 0));
@@ -3521,9 +3521,9 @@ function messagesCreateSpanSettings(client, request) {
 		route: "/v1/messages",
 		request,
 		attributes: guardTracing(client, () => {
-			const outputConfig = isObj(request.body) ? request.body["output_config"] : void 0;
-			const format = isObj(outputConfig) ? outputConfig["format"] : void 0;
-			return isObj(format) && format["type"] === "json_schema" ? { [ATTR_GEN_AI_OUTPUT_TYPE]: GEN_AI_OUTPUT_TYPE_VALUE_JSON } : {};
+			const outputConfig = isObj$1(request.body) ? request.body["output_config"] : void 0;
+			const format = isObj$1(outputConfig) ? outputConfig["format"] : void 0;
+			return isObj$1(format) && format["type"] === "json_schema" ? { [ATTR_GEN_AI_OUTPUT_TYPE]: GEN_AI_OUTPUT_TYPE_VALUE_JSON } : {};
 		})
 	};
 }
@@ -3533,8 +3533,8 @@ function messagesCreateSpanSettings(client, request) {
 */
 function sessionsCreateSpanAttributes(body) {
 	return guardTracing(void 0, () => {
-		const agent = isObj(body) ? body["agent"] : void 0;
-		const id = isObj(agent) ? agent["id"] : agent;
+		const agent = isObj$1(body) ? body["agent"] : void 0;
+		const id = isObj$1(agent) ? agent["id"] : agent;
 		return typeof id === "string" ? { [ATTR_GEN_AI_AGENT_ID]: id } : {};
 	});
 }
@@ -3669,12 +3669,12 @@ function endMessagesCreateSpanWhenStreamEnds(client, span, stream, props) {
 					}
 					case "content_block_start": {
 						const block = event.content_block;
-						if (message && isObj(block) && block["type"] === "fallback" && isObj(block["to"])) message["model"] = block["to"]["model"];
+						if (message && isObj$1(block) && block["type"] === "fallback" && isObj$1(block["to"])) message["model"] = block["to"]["model"];
 						break;
 					}
 					case "message_delta":
 						if (message && usage) {
-							const totals = isObj(event.usage) ? event.usage : {};
+							const totals = isObj$1(event.usage) ? event.usage : {};
 							usage["output_tokens"] = totals["output_tokens"];
 							for (const name of TOTALS_IN_MESSAGE_DELTA) if (totals[name] != null) usage[name] = totals[name];
 							if (event.delta.stop_reason != null) message["stop_reason"] = event.delta.stop_reason;
@@ -3749,7 +3749,7 @@ function without(data, path) {
 		return others;
 	}
 	const value = data[name];
-	return isObj(value) ? {
+	return isObj$1(value) ? {
 		...data,
 		[name]: without(value, rest)
 	} : data;
@@ -8013,10 +8013,10 @@ function serverLeaseState(e) {
 		"details",
 		"current_state"
 	]) {
-		if (!isObj(node)) return {};
+		if (!isObj$1(node)) return {};
 		node = node[key];
 	}
-	return isObj(node) ? node : {};
+	return isObj$1(node) ? node : {};
 }
 /**
 * Keep the work-item lease alive while a session is being served. Runs until
@@ -18797,7 +18797,7 @@ function unsupportedFeatures(error) {
 /** The `error.details` object of the response body, or `null` when the body has none. */
 function errorDetails(error) {
 	const details = error.error?.error?.details;
-	return isObj(details) ? details : null;
+	return isObj$1(details) ? details : null;
 }
 /** Throws if `fields` has a `thread`. The field types leave it out, which an untyped caller or a cast gets past. */
 function rejectThreadField(fields) {
@@ -18825,7 +18825,7 @@ function partialReply(snapshot, completedBlocks) {
 * Those are reached through the keys below only, so the value of any other key is carried over as it is.
 */
 function withoutCacheControl(value) {
-	if (!isObj(value)) return value;
+	if (!isObj$1(value)) return value;
 	const { cache_control, ...copy } = value;
 	for (const key of [
 		"content",
@@ -18836,7 +18836,7 @@ function withoutCacheControl(value) {
 	]) {
 		const nested = copy[key];
 		if (Array.isArray(nested)) copy[key] = nested.map(withoutCacheControl);
-		else if (isObj(nested)) copy[key] = withoutCacheControl(nested);
+		else if (isObj$1(nested)) copy[key] = withoutCacheControl(nested);
 	}
 	return copy;
 }
@@ -28332,6 +28332,67 @@ function sanitizeAnswers(raw) {
 }
 /** The same answer to the same question about the same place: saving it twice keeps one copy. */
 var sameAnswer = (x, y) => x.q === y.q && x.a.trim() === y.a.trim() && Math.abs(x.place.lon - y.place.lon) < .001 && Math.abs(x.place.lat - y.place.lat) < .001;
+// src/game-sync.ts
+var DAY$1 = /^\d{4}-\d\d-\d\d$/;
+var GAME = /^[a-z0-9-]{1,24}$/;
+var PUZZLE = /^\d{4}-\d\d-\d\d\|(easy|hard)$/;
+var MAX_GAMES = 30;
+var MAX_RECORD = 6e3;
+var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/** One stored result: a plain object of modest size (a puzzle keeps its guesses, so allow a few KB). */
+var record = (v) => {
+	if (!isObj(v)) return null;
+	try {
+		return JSON.stringify(v).length <= MAX_RECORD ? JSON.parse(JSON.stringify(v)) : null;
+	} catch {
+		return null;
+	}
+};
+/** The newest `MAX_DAYS` entries whose keys pass the test. */
+function days(raw, key) {
+	const out = {};
+	if (!isObj(raw)) return out;
+	for (const k of Object.keys(raw).filter((k) => key.test(k)).sort().slice(-800)) {
+		const r = record(raw[k]);
+		if (r) out[k] = r;
+	}
+	return out;
+}
+function sanitizeSave(raw) {
+	const s = isObj(raw) ? raw : {}, games = {};
+	if (isObj(s.games)) for (const g of Object.keys(s.games).filter((g) => GAME.test(g)).slice(0, MAX_GAMES)) {
+		const d = days(s.games[g], DAY$1);
+		if (Object.keys(d).length) games[g] = d;
+	}
+	const best = typeof s.best === "number" && Number.isFinite(s.best) ? Math.max(0, Math.min(1e3, Math.round(s.best))) : 0;
+	return {
+		games,
+		mystery: days(s.mystery, DAY$1),
+		puzzles: days(s.puzzles, PUZZLE),
+		best
+	};
+}
+/** `first`'s result wins where both have one (it was saved earlier: the account's copy); nothing is dropped. */
+function mergeSaves(first, second) {
+	const games = {};
+	for (const g of /* @__PURE__ */ new Set([...Object.keys(second.games), ...Object.keys(first.games)])) games[g] = {
+		...second.games[g],
+		...first.games[g]
+	};
+	return sanitizeSave({
+		games,
+		mystery: {
+			...second.mystery,
+			...first.mystery
+		},
+		puzzles: {
+			...second.puzzles,
+			...first.puzzles
+		},
+		best: Math.max(first.best, second.best)
+	});
+}
+var sameSave = (a, b) => JSON.stringify(sanitizeSave(a)) === JSON.stringify(sanitizeSave(b));
 // api/accounts.ts
 /**
 * ClimaClue accounts: "Sign in with Google", sessions, saved places and a per-account member flag.
@@ -28345,6 +28406,8 @@ var sameAnswer = (x, y) => x.q === y.q && x.a.trim() === y.a.trim() && Math.abs(
 * - GET/PUT /api/places: the signed-in user's saved places (same shape and checks as src/saved-places.ts).
 * - GET /api/answers (any signed-in account), POST /api/answers {answer} (members only), DELETE /api/answers?id=: the
 *   ClimaClue answers a member saved (src/saved-answers.ts), at most 300.
+* - GET /api/games, PUT /api/games {games}: the account's game results (src/game-sync.ts); a PUT merges the browser's
+*   results in (the account's copy of a day wins, nothing is dropped) and returns the merged set.
 * - GET /api/config: {googleClientId, user} so the site shows "Sign in" only when accounts are configured.
 * State changes need the header `X-ClimaClue: 1` (a cross-site form or simple request cannot send it) and, when the
 * browser sends an Origin, an Origin matching the site; together with SameSite=Lax this blocks cross-site requests.
@@ -28456,7 +28519,8 @@ function createAccountStore(dir, clock = () => Date.now()) {
 		"places",
 		"answers",
 		"allowance",
-		"events"
+		"events",
+		"games"
 	];
 	const data = {
 		users: {},
@@ -28464,7 +28528,8 @@ function createAccountStore(dir, clock = () => Date.now()) {
 		places: {},
 		answers: {},
 		allowance: {},
-		events: {}
+		events: {},
+		games: {}
 	};
 	const seen = {};
 	const path = (n) => `${dir}/${n}.json`;
@@ -28577,6 +28642,21 @@ function createAccountStore(dir, clock = () => Date.now()) {
 			save("places");
 			return data.places[userId];
 		},
+		getGames(userId) {
+			fresh();
+			return sanitizeSave(data.games[userId]);
+		},
+		/** Merge a browser's game results into the account's (the account's copy of a day wins; nothing is dropped). */
+		mergeGames(userId, raw) {
+			fresh();
+			if (!data.users[userId]) throw new AuthError("no_user");
+			const had = sanitizeSave(data.games[userId]), next = mergeSaves(had, sanitizeSave(raw));
+			if (!sameSave(had, next)) {
+				data.games[userId] = next;
+				save("games");
+			}
+			return next;
+		},
 		getAnswers(userId) {
 			fresh();
 			return sanitizeAnswers(data.answers[userId] ?? []);
@@ -28614,12 +28694,14 @@ function createAccountStore(dir, clock = () => Date.now()) {
 			delete data.places[userId];
 			delete data.answers[userId];
 			delete data.allowance[userId];
+			delete data.games[userId];
 			for (const [k, s] of Object.entries(data.sessions)) if (s.userId === userId) delete data.sessions[k];
 			save("users");
 			save("places");
 			save("answers");
 			save("sessions");
 			save("allowance");
+			save("games");
 			return true;
 		},
 		/** Admin: set the member flag for the account(s) with this email. Returns how many were changed. */
@@ -28819,7 +28901,7 @@ function createAccounts(opts) {
 			});
 			return true;
 		}
-		if (path !== "/api/me" && path !== "/api/places" && path !== "/api/answers" && !path.startsWith("/api/auth/")) return false;
+		if (path !== "/api/me" && path !== "/api/places" && path !== "/api/answers" && path !== "/api/games" && !path.startsWith("/api/auth/")) return false;
 		if (!enabled) {
 			send$1(res, 404, { error: "Accounts are not switched on" });
 			return true;
@@ -28902,6 +28984,19 @@ function createAccounts(opts) {
 				}
 				const limit = Math.max(opts.placesLimit ? opts.placesLimit(user) : 200, store.getPlaces(user.id).length);
 				send$1(res, 200, { places: store.setPlaces(user.id, body.places.slice(0, limit)) });
+				return true;
+			}
+			if (path === "/api/games" && method === "GET") {
+				send$1(res, 200, { games: store.getGames(user.id) });
+				return true;
+			}
+			if (path === "/api/games" && method === "PUT") {
+				if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) {
+					send$1(res, 415, { error: "JSON expected" });
+					return true;
+				}
+				const body = await readJson(req, 4e5);
+				send$1(res, 200, { games: store.mergeGames(user.id, body?.games) });
 				return true;
 			}
 			if (path === "/api/answers" && method === "GET") {
