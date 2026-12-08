@@ -27159,15 +27159,15 @@ function koppen(temperature, precipitation, latitude) {
 	const pdry = Math.min(...P);
 	const ps = summer.map((i) => P[i]), pw = winter.map((i) => P[i]);
 	const psdry = Math.min(...ps), pswet = Math.max(...ps), pwdry = Math.min(...pw), pwwet = Math.max(...pw);
-	const pSummer = ps.reduce((a, b) => a + b, 0);
-	const pth = pw.reduce((a, b) => a + b, 0) >= .7 * map ? 2 * mat : pSummer >= .7 * map ? 2 * mat + 28 : 2 * mat + 14;
+	const pSummer = ps.reduce((a, b) => a + b, 0), pWinter = pw.reduce((a, b) => a + b, 0);
+	const pth = pWinter >= .7 * map ? 2 * mat : pSummer >= .7 * map ? 2 * mat + 28 : 2 * mat + 14;
 	let code;
 	if (thot < 10) code = thot > 0 ? "ET" : "EF";
 	else if (map < 10 * pth) code = `B${map < 5 * pth ? "W" : "S"}${mat >= 18 ? "h" : "k"}`;
 	else if (tcold >= 18) code = pdry >= 60 ? "Af" : pdry >= 100 - map / 25 ? "Am" : "Aw";
 	else {
-		const second = psdry < 40 && psdry < pwwet / 3 ? "s" : pwdry < pswet / 10 ? "w" : "f";
-		code = `${tcold > 0 ? "C" : "D"}${second}${thot >= 22 ? "a" : tmon10 >= 4 ? "b" : tcold > 0 ? "c" : tcold < -38 ? "d" : "c"}`;
+		const sOk = psdry < 40 && psdry < pwwet / 3, wOk = pwdry < pswet / 10;
+		code = `${tcold > 0 ? "C" : "D"}${sOk && wOk ? pSummer > pWinter ? "w" : "s" : sOk ? "s" : wOk ? "w" : "f"}${thot >= 22 ? "a" : tmon10 >= 4 ? "b" : tcold > 0 ? "c" : tcold < -38 ? "d" : "c"}`;
 	}
 	const group = code[0];
 	const family = group === "B" ? code.slice(0, 2) : group === "E" ? code : group === "A" ? code : code.slice(0, 2);
