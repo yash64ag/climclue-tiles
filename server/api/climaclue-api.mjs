@@ -27266,9 +27266,9 @@ function suggestQuestions(square, tab, town) {
 		add("wind-what", "What do these wind speeds feel like day to day?", 4);
 	}
 	if (tab === "humidity" && hum) {
-		if (dew && Math.max(...dew) > 22) add("muggy", `Why does ${it} feel so muggy in ${MONTHS[argmax(dew)]}?`, 9);
+		if (dew && Math.max(...dew) > 22) add("muggy", `Why is there so much moisture in the air ${here === "here" ? "here" : "in " + here} in ${MONTHS[argmax(dew)]}?`, 9);
 		if (Math.min(...hum) < 30) add("very-dry-air", `Why is the air so dry ${here === "here" ? "here" : "in " + here}?`, 8);
-		add("dew-vs-humidity", "What is the difference between humidity and dew point here?", 5);
+		add("dew-vs-humidity", "What is the difference between relative humidity and dew point here?", 5);
 	}
 	if (tab === "snow") {
 		const sf = full(L.sf.mean), sde = full(L.sde.mean), yearSnow = sf ? sum(sf) : null, coldest = t ? Math.min(...t) : null;
@@ -27306,7 +27306,7 @@ function tripQuestions(square, town, month, other) {
 	else if (hi !== null && hi > 31) add("trip-heat", `How hot will ${it} get in ${M}, and how do I cope with the heat?`, 9);
 	if (sf !== null && sf >= 5) add("trip-snow", `Will there be snow in ${it} in ${M}?`, 8.5);
 	if (p !== null && p > 90) add("trip-rain", `Should I bring an umbrella or rain jacket to ${it} in ${M}?`, 8);
-	if (dew !== null && dew > 20) add("trip-sticky", `Will ${it} feel hot and sticky in ${M}?`, 7);
+	if (dew !== null && dew > 20) add("trip-sticky", `How much moisture is in the air in ${it} in ${M}?`, 7);
 	if (sun !== null && hi !== null && sun > 250 && hi > 24) add("trip-sun", `How strong is the sun in ${it} in ${M}?`, 6);
 	if (lo !== null && hi !== null && hi - lo > 13) add("trip-layers", `Do I need layers for the cooler evenings in ${it} in ${M}?`, 6.5);
 	const where = town ?? "there";
@@ -27587,7 +27587,8 @@ When the visitor asks to compare two places (or this place with another): look u
 Explain causes with real geography (ocean currents, prevailing winds, mountains, latitude, distance from the sea, elevation), specific to each place rather than generic to its climate type. If a cause is not shown by the data, present it as the usual explanation ("This is mainly because…") without overstating certainty.
 If the question is not about climate, weather, geography or this site, politely steer back to the place. If even the tools cannot answer it, say so briefly.
 Talk about the climate, not about ClimaClue: do not describe how the site processes, adjusts or caps its data, or which models it uses, unless the visitor asks how the numbers are made. For questions like "has it ever snowed here?", use station_snow_records (measured snowfall at the nearest weather station) and give its dates; averages of zero do not mean it never happened.
-When DATA (or a place_climate result) has town_itself, the place is a listed town: town_itself holds the numbers for the town itself, the ones its ClimaClue town page shows. Use them for the town's temperature, rain, wind, humidity and climate type. The rest of DATA describes the surrounding 0.1 degree area shown on the globe; in hills or mountains it can be several degrees cooler. Mention that only if the two differ noticeably and it matters to the question, or the visitor asks why the numbers differ.
+When DATA (or a place_climate result) has town_itself, the place is a listed town: town_itself holds the numbers for the town itself, the ones its ClimaClue town page shows. Use them for the town's temperature, rain, wind, relative humidity and climate type. The rest of DATA describes the surrounding 0.1 degree area shown on the globe; in hills or mountains it can be several degrees cooler. Mention that only if the two differ noticeably and it matters to the question, or the visitor asks why the numbers differ.
+Dew point measures how much moisture (water vapour) is in the air: describe a higher dew point as more moisture in the air, not as "muggier", "stickier" or "more humid". Call the % value relative humidity, not just humidity.
 Text written between tool calls is not shown to the visitor: make all your lookups first, then put the complete answer in your final message.`;
 /** Measured snowfall at the nearest station with a snowfall record (cm of new snow). */
 function snowRecord(data, at) {
@@ -27785,7 +27786,7 @@ var MEASURE_KEYS = [
 	"year_to_year_spread",
 	"year_to_year_spread_rain"
 ];
-var MEASURE_HELP = "temperature = yearly average; warmest_month / coldest_month = average of that month; seasonal_range = warmest minus coldest month; day_high / night_low = yearly averages of daily highs and lows; day_night_range = average daily high minus low; hottest_month_high / coldest_month_low; rain = yearly precipitation; wettest_month; dry_months = months under 30 mm; sunshine = yearly hours; wind; humidity; dew_point; muggy_months = months with dew point 18 °C+; snow = yearly fresh snow (cm); snow_cover_months = months with snow on the ground; sea_temperature / warmest_sea_month (coastal areas only); day_to_day_spread (+ _highs, _lows) = standard deviation of daily temperatures within a month, averaged over the year (how much one day differs from the next); year_to_year_spread = standard deviation of a month's average temperature from year to year; year_to_year_spread_rain = how much a month's precipitation varies between years (% of its average).";
+var MEASURE_HELP = "temperature = yearly average; warmest_month / coldest_month = average of that month; seasonal_range = warmest minus coldest month; day_high / night_low = yearly averages of daily highs and lows; day_night_range = average daily high minus low; hottest_month_high / coldest_month_low; rain = yearly precipitation; wettest_month; dry_months = months under 30 mm; sunshine = yearly hours; wind; humidity = relative humidity %; dew_point = how much moisture is in the air; muggy_months = months with a lot of moisture in the air (dew point 18 °C+); snow = yearly fresh snow (cm); snow_cover_months = months with snow on the ground; sea_temperature / warmest_sea_month (coastal areas only); day_to_day_spread (+ _highs, _lows) = standard deviation of daily temperatures within a month, averaged over the year (how much one day differs from the next); year_to_year_spread = standard deviation of a month's average temperature from year to year; year_to_year_spread_rain = how much a month's precipitation varies between years (% of its average).";
 var measures = null;
 function measuresOf(env) {
 	if (measures) return measures;
@@ -27833,7 +27834,7 @@ var TOOLS = [
 	{
 		name: "place_climate",
 		strict: true,
-		description: "Full ClimaClue climate data (monthly temperature, night lows, day highs, precipitation, snow, sunshine, wind, humidity, dew point, climate type, station records) for any town or city on Earth, by name. Use it whenever the visitor mentions a place other than the one in DATA. Add the country after a comma when a name is ambiguous (\"Portland, United States\").",
+		description: "Full ClimaClue climate data (monthly temperature, night lows, day highs, precipitation, snow, sunshine, wind, relative humidity, dew point, climate type, station records) for any town or city on Earth, by name. Use it whenever the visitor mentions a place other than the one in DATA. Add the country after a comma when a name is ambiguous (\"Portland, United States\").",
 		input_schema: {
 			type: "object",
 			properties: { place: {
@@ -27896,7 +27897,7 @@ var TOOLS = [
 	{
 		name: "extreme_places",
 		strict: true,
-		description: "The largest towns (over 100,000 people) with the highest or lowest value of any measure ClimaClue shows (temperatures, rain, sunshine, wind, humidity, dew point, snow, sea temperature, day-to-day and year-to-year spread / standard deviation…), worldwide or in one country. Use for \"which city is the wettest / steadiest / most variable…\".",
+		description: "The largest towns (over 100,000 people) with the highest or lowest value of any measure ClimaClue shows (temperatures, rain, sunshine, wind, relative humidity, dew point, snow, sea temperature, day-to-day and year-to-year spread / standard deviation…), worldwide or in one country. Use for \"which city is the wettest / steadiest / most variable…\".",
 		input_schema: {
 			type: "object",
 			properties: {
@@ -28337,7 +28338,7 @@ var DAY$1 = /^\d{4}-\d\d-\d\d$/;
 var GAME = /^[a-z0-9-]{1,24}$/;
 var PUZZLE = /^\d{4}-\d\d-\d\d\|(easy|hard)$/;
 var MAX_GAMES = 30;
-var MAX_RECORD = 6e3;
+var MAX_RECORD = 12e3;
 var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 /** One stored result: a plain object of modest size (a puzzle keeps its guesses, so allow a few KB). */
 var record = (v) => {
