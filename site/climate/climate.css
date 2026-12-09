@@ -251,6 +251,17 @@ footer .foot-social a:hover{border-color:var(--sc);background:#fffaf2}
 .mstrip .on{opacity:1;box-shadow:0 0 0 2px #142d3a}
 .visit small{display:block;color:#56645f;font-size:13px}
 .sum-grid.tight{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+/* White Christmas page (/white-christmas/, 9 Dec 2026): one row per city with a strip of 30 Christmases. */
+.xmas{list-style:none;padding:0;margin:8px 0 6px;display:grid;gap:8px}
+.xmas li{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2.4fr) auto;align-items:center;gap:12px;background:#fff;border:1px solid #eadfcb;border-left:4px solid #9fc7e0;border-radius:12px;padding:9px 12px}
+.xmas .xt b a{color:#a14a12;text-decoration:none}.xmas small{display:block;color:#56645f;font-size:13px}
+.xmas .xv{text-align:right;white-space:nowrap}.xmas .xv b{font-size:17px;color:#142d3a}
+.xstrip{display:grid;grid-template-columns:repeat(30,1fr);gap:2px}
+.xstrip i,.xkey i{display:block;height:18px;border-radius:3px;background:#eadfcb}
+.xstrip i.w,.xkey i.w{background:#6fa7d4}
+.xstrip i.na,.xkey i.na{background:repeating-linear-gradient(45deg,#e4e1da 0 3px,#f4f2ee 3px 6px)}
+.xkey{display:inline-flex;align-items:center;gap:4px;margin:0 2px}.xkey i{width:14px;height:14px}
+@media (max-width:560px){.xmas li{grid-template-columns:1fr auto;gap:8px}.xmas .xstrip{grid-column:1/-1;grid-row:2}.xstrip i{height:14px}}
 /* For-teachers activities (/teachers/): one white card per activity, coloured edge like the other cards. */
 .act{margin:14px 0;padding:14px 18px 10px;background:#fff;border:1px solid #eadfcb;border-left:4px solid #e8833a;border-radius:12px}
 .act h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:19px;color:#1f2c33}
