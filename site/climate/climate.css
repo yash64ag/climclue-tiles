@@ -260,8 +260,9 @@ footer .foot-social a:hover{border-color:var(--sc);background:#fffaf2}
 .xstrip i,.xkey i{display:block;height:18px;border-radius:3px;background:#eadfcb}
 .xstrip i.w,.xkey i.w{background:#6fa7d4}
 .xstrip i.na,.xkey i.na{background:repeating-linear-gradient(45deg,#e4e1da 0 3px,#f4f2ee 3px 6px)}
+.snowspark{display:block;width:100%;height:30px;fill:#6fa7d4}
 .xkey{display:inline-flex;align-items:center;gap:4px;margin:0 2px}.xkey i{width:14px;height:14px}
-@media (max-width:560px){.xmas li{grid-template-columns:1fr auto;gap:8px}.xmas .xstrip{grid-column:1/-1;grid-row:2}.xstrip i{height:14px}}
+@media (max-width:560px){.xmas li{grid-template-columns:1fr auto;gap:8px}.xmas .xstrip,.xmas .snowspark{grid-column:1/-1;grid-row:2}.xstrip i{height:14px}}
 /* For-teachers activities (/teachers/): one white card per activity, coloured edge like the other cards. */
 .act{margin:14px 0;padding:14px 18px 10px;background:#fff;border:1px solid #eadfcb;border-left:4px solid #e8833a;border-radius:12px}
 .act h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:19px;color:#1f2c33}
